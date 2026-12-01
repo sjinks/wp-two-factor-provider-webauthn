@@ -32,7 +32,13 @@ Notes:
 
 == Frequently Asked Questions ==
 
-Be the first to ask.
+= My security key stopped working and re-registering it says “Unable to retrieve the registration context.” What should I check? =
+
+If you can still sign in with another second factor, such as an authenticator app, use it to troubleshoot without revoking your existing keys.
+
+The plugin stores temporary registration data as a WordPress transient. With a persistent object cache, WordPress stores that data in the cache rather than in the database. Registration can fail if the cache evicts the data before you finish. Deactivating a caching plugin alone may not disable its object cache: a leftover `wp-content/object-cache.php` drop-in can still be active.
+
+Ask your site administrator or hosting provider to check whether a drop-in is still active and temporarily disable the object cache using the caching plugin’s or host’s instructions. Then start a fresh registration attempt. In [issue #1301](https://github.com/sjinks/wp-two-factor-provider-webauthn/issues/1301), removing leftover object-cache files resolved both the registration error and the browser’s “No credentials were found” sign-in error.
 
 == Screenshots ==
 

@@ -29,7 +29,7 @@ services:
     networks:
       - tfpwa
   cli:
-    image: wordpress:cli-php8.3@sha256:a952446de3c7cd9401d75a89c4e73f7123f500d9a3a981a9b72a936b8c390737
+    image: wordpress:cli-php8.3@sha256:1b7a3c6733b921ec7e00bd8c17e977490e9591bfc65ddaad673adc2bc35b97ec
     volumes: *ref_0
     user: '33:33'
     environment:

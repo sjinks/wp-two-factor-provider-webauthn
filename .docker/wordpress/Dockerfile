@@ -1,4 +1,4 @@
-ARG VERSION=php8.3@sha256:4970ecc8fd82e1372e52efe925e438ab9dbe53059778a1607954802c07cf4b5b
+ARG VERSION=php8.3@sha256:8d801e7fb2d029f6c8c98c64e342bd20aff3e35eb0f7a6bb9b7cb303d126bfa4
 FROM wordpress:${VERSION}
 RUN \
     a2enmod ssl && \

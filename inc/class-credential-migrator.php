@@ -47,7 +47,9 @@ abstract class Credential_Migrator {
 				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
 				$inserted = $wpdb->insert( $wpdb->webauthn_credentials, $credential, [ '%s', '%s', '%s', '%d', '%s', '%d', '%d', '%d' ] );
 				if ( 1 === $inserted && defined( 'WEBAUTHN_DELETE_U2F_KEYS_ON_MIGRATION' ) && constant( 'WEBAUTHN_DELETE_U2F_KEYS_ON_MIGRATION' ) ) {
-					delete_user_meta( $user->ID, WebAuthn_Credential_Store::REGISTERED_KEY_LEGACY_META, wp_slash( $data ) );
+					/** @psalm-var positive-int $user_id */
+					$user_id = $user->ID;
+					delete_user_meta( $user_id, WebAuthn_Credential_Store::REGISTERED_KEY_LEGACY_META, wp_slash( $data ) );
 				}
 			}
 		}

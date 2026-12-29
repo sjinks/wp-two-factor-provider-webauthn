@@ -150,7 +150,9 @@ final class WebAuthn_Credential_Store implements CredentialStoreInterface {
 		foreach ( $legacy as $data ) {
 			if ( is_array( $data ) && isset( $data['keyHandle'] ) && $credential_id === $data['keyHandle'] && ! in_array( $data, $removed, true ) ) {
 				// Remove the migration source first so a failed cleanup cannot resurrect a deleted key.
-				if ( ! delete_user_meta( $user->ID, self::REGISTERED_KEY_LEGACY_META, wp_slash( $data ) ) ) {
+				/** @psalm-var positive-int $user_id */
+				$user_id = $user->ID;
+				if ( ! delete_user_meta( $user_id, self::REGISTERED_KEY_LEGACY_META, wp_slash( $data ) ) ) {
 					return false;
 				}
 

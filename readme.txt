@@ -50,6 +50,7 @@ Ask your site administrator or hosting provider to check whether a drop-in is st
 = 2.7.0 =
 * Add a read-only credential registration status API for trusted PHP integrations, without migrating legacy keys or changing authentication behavior
 * Add WordPress PHPUnit integration tests for credential registration status on single-site and multisite installations
+* Update bundled Guzzle (7.19.2), Guzzle Promises (2.6.5), Guzzle PSR-7 (2.13.9), and Symfony Cache (6.4.53) dependencies
 
 = 2.6.4 =
 * Update the declared WordPress compatibility to 7.2

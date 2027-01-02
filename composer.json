@@ -32,10 +32,12 @@
 		"php-stubs/wordpress-stubs": "^7.0",
 		"phpcompatibility/phpcompatibility-wp": "^2.1",
 		"phpunit/php-code-coverage": "^9.2",
+		"phpunit/phpunit": "^9.6",
 		"wildwolf/wordpress-test-library-stubs": "^6.0",
 		"wp-cli/i18n-command": "^2.2",
 		"wp-phpunit/wp-phpunit": "^7.0",
-		"wpackagist-plugin/two-factor": "^0.17.0"
+		"wpackagist-plugin/two-factor": "^0.17.0",
+		"yoast/phpunit-polyfills": "^4.0"
 	},
 	"config": {
 		"sort-packages": true,
@@ -99,6 +101,7 @@
 		}
 	},
 	"scripts": {
+		"test": "phpunit --order-by=random",
 		"phpcs": "phpcs",
 		"phpcs:fix": "phpcbf",
 		"psalm": "psalm --long-progress --no-cache",

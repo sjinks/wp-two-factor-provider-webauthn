@@ -27,6 +27,37 @@ https://user-images.githubusercontent.com/7810770/150708968-3c331612-54ad-4373-9
 
 See [readme.txt](readme.txt) for the changelog.
 
+## PHPUnit integration tests
+
+The PHPUnit suite uses the WordPress test library, core and Two Factor plugin
+already pinned in `composer.lock`. Install Composer development dependencies:
+
+```sh
+composer install
+```
+
+Create a dedicated empty MySQL/MariaDB database and a user with permissions
+on **that database only**. The test runner creates and drops WordPress test
+tables; do not point it at a development or production database containing
+data you want to keep. The database name must end in `_test` or `_tests`.
+
+Configure the test connection explicitly (replace the example credentials
+with those for your disposable database):
+
+```sh
+export WP_TEST_DB_NAME=wordpress_test
+export WP_TEST_DB_USER=wordpress
+export WP_TEST_DB_PASSWORD=wordpress
+export WP_TEST_DB_HOST=127.0.0.1:3306
+composer test
+WP_MULTISITE=1 composer test
+```
+
+Use `vendor/bin/phpunit --filter <test-name>` to run selected tests.
+The native PHP CI matrix runs both single-site and multisite against an
+isolated MariaDB service, with the WordPress versions locked by Composer.
+The separate existing browser E2E matrix remains unchanged.
+
 ## Copilot Customizations
 
 This repository includes workspace Copilot customizations (instructions, prompts, agents, and hooks).

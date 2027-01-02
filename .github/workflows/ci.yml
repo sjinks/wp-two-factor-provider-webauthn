@@ -16,7 +16,7 @@ permissions:
 
 jobs:
   php:
-    name: Build PHP part
+    name: Build and test PHP part
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -29,6 +29,22 @@ jobs:
           - "8.6"
         dependencies:
           - locked
+    services:
+      mysql:
+        image: mariadb:latest@sha256:396c449ce655b679f6abca2ecbcf7c2dfe1df233b3f22d83f2db17d5fcd1006c
+        env:
+          MYSQL_ROOT_PASSWORD: wordpress
+          MARIADB_INITDB_SKIP_TZINFO: 1
+          MYSQL_USER: wordpress
+          MYSQL_PASSWORD: wordpress
+          MYSQL_DATABASE: wordpress_test
+        ports:
+          - 3306/tcp
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
     steps:
       - name: Harden Runner
         uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
@@ -56,11 +72,22 @@ jobs:
         uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
         with:
           php-version: ${{ matrix.php }}
+          extensions: mysqli
 
       - name: Install Composer Dependencies
         uses: ramsey/composer-install@65e4f84970763564f46a70b8a54b90d033b3bdda # 4.0.0
         with:
           dependency-versions: ${{ matrix.dependencies }}
+
+      - name: Run WordPress PHPUnit tests (single site and multisite)
+        env:
+          WP_TEST_DB_NAME: wordpress_test
+          WP_TEST_DB_USER: wordpress
+          WP_TEST_DB_PASSWORD: wordpress
+          WP_TEST_DB_HOST: 127.0.0.1:${{ job.services.mysql.ports[3306] }}
+        run: |
+          composer test
+          WP_MULTISITE=1 composer test
 
   js:
     name: Build JS part

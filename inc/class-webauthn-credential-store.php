@@ -10,6 +10,7 @@ use WildWolf\WordPress\TwoFactorWebAuthn\Vendor\{
 	MadWizard\WebAuthn\Crypto\CoseKey,
 	MadWizard\WebAuthn\Server\Registration\RegistrationResultInterface,
 };
+use Throwable;
 use WP_User;
 use wpdb;
 
@@ -209,5 +210,81 @@ final class WebAuthn_Credential_Store implements CredentialStoreInterface {
 		);
 
 		return $affected > 0;
+	}
+
+	/**
+	 * Inspect registered credentials without loading key material or migrating U2F metadata.
+	 *
+	 * @return bool|null True for an existing modern credential row owned by the user;
+	 *                   false for an existing account with neither modern rows nor legacy metadata;
+	 *                   null if the result is unknown (legacy-only, invalid user, or storage unavailable
+	 *                   when the database layer returns control).
+	 * @global wpdb $wpdb
+	 * @psalm-api
+	 */
+	public static function has_registered_credential( WP_User $user ): ?bool {
+		global $wpdb;
+
+		if ( ! $user->exists() || empty( $wpdb->webauthn_users ) || empty( $wpdb->webauthn_credentials ) ) {
+			return null;
+		}
+
+		// One scalar query avoids loading credential IDs, public keys, handles or
+		// serialized legacy metadata, and observes the account and both stores together.
+		// Compare the legacy key byte-for-byte as the WordPress metadata cache does.
+		/** @psalm-var positive-int $user_id */
+		$user_id = $user->ID;
+		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table names are initialized by WordPress and the plugin schema.
+		// phpcs:disable WordPressVIPMinimum.Variables.RestrictedVariables.user_meta__wpdb__users -- A scalar lookup must check the account and both stores in the same statement.
+		$sql = $wpdb->prepare(
+			"SELECT CASE
+				WHEN EXISTS (
+					SELECT 1 FROM {$wpdb->webauthn_credentials} AS credentials
+					INNER JOIN {$wpdb->webauthn_users} AS users ON users.user_handle = credentials.user_handle
+					WHERE users.user_id = account.ID
+				) THEN 1
+				WHEN EXISTS (
+					SELECT 1 FROM {$wpdb->usermeta}
+					WHERE user_id = account.ID AND CAST(meta_key AS BINARY) = CAST(%s AS BINARY)
+				) THEN NULL
+				ELSE 0 END
+			FROM {$wpdb->users} AS account
+			WHERE account.ID = %d",
+			self::REGISTERED_KEY_LEGACY_META,
+			$user_id
+		);
+		// phpcs:enable WordPressVIPMinimum.Variables.RestrictedVariables.user_meta__wpdb__users
+		// phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		if ( ! is_string( $sql ) || '' === $sql ) {
+			return null;
+		}
+
+		// A missing account, missing table or failed query is unknown.
+		// Fatal database handling remains the responsibility of WordPress.
+		// Avoid emitting database diagnostics into a caller's report and restore
+		// the prior error handling immediately, including on failure.
+		$previous = $wpdb->suppress_errors( true );
+		try {
+			// A rejected query can leave the previous result in wpdb. Require
+			// one successful SELECT result row before reading its scalar value.
+			// A deleted account produces no row.
+			// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Prepared above.
+			if ( 1 !== $wpdb->query( $sql ) || '' !== $wpdb->last_error ) {
+				return null;
+			}
+
+			/** @var mixed $value */
+			$value = $wpdb->get_var(); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Reads the successfully queried result without executing SQL.
+
+			return match ( $value ) {
+				'1', 1 => true,
+				'0', 0 => false,
+				default => null,
+			};
+		} catch ( Throwable $exception ) {
+			return null;
+		} finally {
+			$wpdb->suppress_errors( $previous );
+		}
 	}
 }

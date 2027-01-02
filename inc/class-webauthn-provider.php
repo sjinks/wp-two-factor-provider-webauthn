@@ -240,4 +240,19 @@ class WebAuthn_Provider extends Two_Factor_Provider {
 
 		return $provider;
 	}
+
+	/**
+	 * Read-only credential registration status for trusted PHP integrations.
+	 *
+	 * This does not establish that a credential can authenticate, that the
+	 * provider is enabled, or that MFA is enforced. The caller must authorize
+	 * access to the target user's status. Legacy-only registrations, missing accounts,
+	 * and recoverable storage failures return null rather than triggering migration.
+	 * Fatal database handling remains the responsibility of WordPress.
+	 *
+	 * @psalm-api
+	 */
+	public function has_registered_credential( WP_User $user ): ?bool {
+		return WebAuthn_Credential_Store::has_registered_credential( $user );
+	}
 }

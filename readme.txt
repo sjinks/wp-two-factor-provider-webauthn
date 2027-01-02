@@ -4,7 +4,7 @@ Donate link: https://www.paypal.com/donate/?hosted_button_id=SAG6877JDJ3KU
 Tags: 2fa, webauthn, two factor, login, security, authentication
 Requires at least: 6.0
 Tested up to: 7.2
-Stable tag: 2.6.4
+Stable tag: 2.7.0
 Requires PHP: 8.2
 License: MIT
 License URI: https://opensource.org/licenses/MIT
@@ -46,6 +46,10 @@ Ask your site administrator or hosting provider to check whether a drop-in is st
 2. Plugin settings page.
 
 == Changelog ==
+
+= 2.7.0 =
+* Add a read-only credential registration status API for trusted PHP integrations, without migrating legacy keys or changing authentication behavior
+* Add WordPress PHPUnit integration tests for credential registration status on single-site and multisite installations
 
 = 2.6.4 =
 * Update the declared WordPress compatibility to 7.2

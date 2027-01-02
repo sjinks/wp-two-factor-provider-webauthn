@@ -27,6 +27,54 @@ https://user-images.githubusercontent.com/7810770/150708968-3c331612-54ad-4373-9
 
 See [readme.txt](readme.txt) for the changelog.
 
+## Read-only credential registration status
+
+Trusted PHP integrations (for example, an administrator's audit report) can
+feature-detect the provider's `has_registered_credential( WP_User $user ): ?bool`
+method on the provider instance returned by Two Factor:
+
+```php
+$providers = Two_Factor_Core::get_supported_providers_for_user( $user );
+$provider  = $providers['TwoFactor_Provider_WebAuthn'] ?? null;
+$status    = null;
+
+if ( $provider instanceof TwoFactor_Provider_WebAuthn && is_callable( [ $provider, 'has_registered_credential' ] ) ) {
+    $status = $provider->has_registered_credential( $user );
+}
+```
+
+The result is tri-state:
+
+* `true`: at least one stored modern credential record is associated with the
+  specified existing WordPress user ID, including a U2F key that was already migrated.
+* `false`: the account exists but neither a modern record nor an exact legacy
+  U2F metadata key was found.
+* `null`: status is unknown. This includes legacy-only metadata (even malformed
+  or empty metadata, since its migration outcome is not known), an invalid
+  or deleted user, an unavailable schema, or a query failure when the database
+  layer returns control. WordPress can terminate a request during a fatal
+  database outage; this API does not override that behavior.
+
+The API selects only a scalar, not credential values, handles, or key material.
+It does not create a handle, migrate U2F keys, update credentials or settings,
+or change the existing provider availability/authentication behavior.
+The lookup applies to the network-shared credential store keyed by WordPress
+user ID on multisite. The caller must authorize access to this target user's
+status; no HTTP endpoint is added.
+
+This is a point-in-time registration check, not proof that an authenticator is
+usable for a login, that the provider is enabled, or that MFA is enforced.
+Use Two Factor's separate supported/enabled-provider APIs for those settings.
+A legacy-only user remains unknown until the existing authentication or
+management flow migrates the keys; do not call the migration-capable
+`is_available_for_user()` just to turn unknown into a positive audit result.
+
+The native PHPUnit integration suite below covers the registration status
+contract, including legacy and revoked credentials, database errors,
+multisite scope, and the absence of writes. Run the credential status tests
+with `vendor/bin/phpunit --filter Test_Credential_Status`.
+
+
 ## PHPUnit integration tests
 
 The PHPUnit suite uses the WordPress test library, core and Two Factor plugin
